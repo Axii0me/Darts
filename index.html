@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Volée v2</title>
+<meta name="claude:search" content="Compteur de points aux fléchettes en 301, 501 ou Cricket Cut Throat, jusqu’à 4 joueurs. On saisit chaque fléchette, l’application gère les volées, les dépassements, les finitions et les marques du cricket.">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eee9dc;--card:#fffdf7;--ink:#17241d;--mute:#5c6a62;--red:#c22f35;--green:#14704a;--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1a15;--card:#1b2a22;--ink:#f3eedf;--mute:#9fb0a5;--red:#e0474c;--green:#238c60}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1a15;--card:#1b2a22;--ink:#f3eedf;--mute:#9fb0a5;--red:#e0474c;--green:#238c60}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:inherit;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px Barlow,system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:12px}
+h1,.num,button{font-family:'Barlow Condensed',system-ui,sans-serif}
+h1{font-size:44px;margin:12px 0}
+button{border:0;border-radius:12px;background:var(--card);color:var(--ink);font-size:22px;font-weight:600;min-height:48px;touch-action:manipulation;cursor:pointer}
+button:active{transform:scale(.95)}
+.row{display:flex;gap:8px;margin:8px 0}.row>*{flex:1}
+.sel{background:var(--green);color:var(--on)}
+.go{background:var(--red);color:var(--on);width:100%;margin-top:12px}
+input{width:100%;font:inherit;padding:12px;border:0;border-radius:10px;background:var(--card);color:var(--ink);margin:4px 0}
+.p{display:flex;justify-content:space-between;align-items:center;padding:6px 14px;background:var(--card);border-radius:14px;margin:6px 0;border-left:8px solid transparent}
+.p.act{border-color:var(--red)}
+.p small{display:block;color:var(--mute)}
+.num{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums}
+.act .num{font-size:68px;line-height:1}
+.darts div{flex:1;text-align:center;border:2px dashed var(--mute);border-radius:10px;padding:6px;font-weight:600;min-height:40px}
+#msg{min-height:42px;text-align:center;color:var(--mute);font-size:15px}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.mult[data-m="2"].sel{background:var(--green)}.mult[data-m="3"].sel{background:var(--red)}
+[hidden]{display:none!important}
+#win{position:fixed;inset:0;z-index:20;background:#0b0d10f2;color:#fff;display:grid;place-items:center;text-align:center;padding:env(safe-area-inset-top,0) 20px env(safe-area-inset-bottom,0)}
+#win canvas{position:absolute;inset:0;width:100%;height:100%}
+#win div{position:relative;width:100%;max-width:420px}#win p{font-size:24px}
+#win strong{display:block;font:400 clamp(48px,16vw,88px)/1.15 'Alfa Slab One',serif;color:#ffd45c;overflow-wrap:anywhere;margin:12px 0 40px;animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
+#win button{width:100%;margin-top:10px}
+@keyframes pop{from{transform:scale(.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){#win strong{animation:none}}
+.p{flex-wrap:wrap}.marks{display:grid;grid-template-columns:repeat(7,1fr);width:100%;text-align:center}.marks b{font-size:22px;display:block;min-height:26px}
+.pad.ct{grid-template-columns:repeat(3,1fr)}
+
+:root,:root[data-theme=dark]{--wire:#b9bcb8;--blk:#161514;--crm:#f0dfb6;--red:#c9252d;--green:#0f7a43}
+h1,.num{font-family:'Alfa Slab One',serif;font-weight:400}
+h1{text-align:center;letter-spacing:1px}
+#target{display:block;width:min(78%,300px);height:auto;margin:4px auto;filter:drop-shadow(0 10px 14px #0008)}
+#board{background:#1f2b26;border:8px solid #6b3f22;border-radius:14px;padding:2px 6px;color:#f4f1e6}
+.p{background:none;border-bottom:1px dashed #fff4;border-radius:0}.p small{color:#b8c4bd}
+.act{background:#ffffff14}
+.darts div:not(:empty){border-style:solid;border-color:var(--red)}
+.darts div:empty:before{content:"\27B6";opacity:.4}
+.pad button{background:var(--crm);color:#161514;border:2px solid var(--wire);font-weight:800}
+.pad button:nth-child(2),.pad button:nth-child(3),.pad button:nth-child(7),.pad button:nth-child(8),.pad button:nth-child(10),.pad button:nth-child(12),.pad button:nth-child(13),.pad button:nth-child(14),.pad button:nth-child(18),.pad button:nth-child(20){background:var(--blk);color:#f0dfb6}
+.pad.ring button{background:var(--green);color:#fff}
+.pad.ring button:nth-child(2),.pad.ring button:nth-child(3),.pad.ring button:nth-child(7),.pad.ring button:nth-child(8),.pad.ring button:nth-child(10),.pad.ring button:nth-child(12),.pad.ring button:nth-child(13),.pad.ring button:nth-child(14),.pad.ring button:nth-child(18),.pad.ring button:nth-child(20){background:var(--red);color:#fff}
+.pad button:nth-child(n+21){background:#55504a;color:#fff;border-radius:30px}
+.pad button:nth-child(22){background:var(--green)}.pad button:nth-child(23){background:var(--red)}
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fléchettes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body>
+<main>
+<section id="setup">
+<svg id="target" viewBox="-228 -228 456 456" role="img" aria-label="Cible de fléchettes"></svg>
+<h1>Fléchettes</h1>
+<p>Jeu</p><div class="row" id="starts"></div>
+<p>Joueur(s)</p><div class="row" id="counts"></div>
+<div id="names"></div>
+<p id="outlabel">Sortie</p><div class="row" id="outs"></div>
+<p id="numlabel">Mode</p><div class="row" id="rnds"></div>
+<button class="go" id="start">Commencer</button>
+<button class="go" id="resume" style="background:var(--green)" hidden>Reprendre</button>
+</section>
+<section id="game" hidden>
+<div id="board"></div>
+<div class="row darts" id="darts"></div>
+<p id="msg" aria-live="polite"></p>
+<div class="row"><button class="mult" data-m="2">Double</button><button class="mult" data-m="3">Triple</button></div>
+<div class="pad" id="pad"></div>
+<div class="row"><button id="undo">Annuler</button><button id="quit">Menu</button></div>
+</section>
+</main>
+<div id="win" role="dialog" aria-modal="true" hidden><canvas></canvas><div><p>🏆 Victoire</p><strong></strong><button class="go" id="winok">Continuer</button><button id="winundo">Annuler le dernier lancer</button></div></div>
+<script>
+const $=s=>document.querySelector(s),KEY='volee-v2';
+let cfg={start:501,n:2,dbl:true},g=null,mult=1,hist=[];
+const NUMS=[20,19,18,17,16,15,25];
+function el(tag,txt,cls){const e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;return e}
+function choices(id,list,key){const box=$(id);box.textContent='';list.forEach(([v,t])=>{const b=el('button',t,cfg[key]===v?'sel':'');b.onclick=()=>{cfg[key]=v;setup()};box.append(b)})}
+function setup(){
+ const ct=cfg.start==='ct';if(ct&&cfg.n<2)cfg.n=2;
+ choices('#starts',[[301,'301'],[501,'501'],['ct','Cut Throat']],'start');
+ choices('#counts',[[1,'1'],[2,'2'],[3,'3'],[4,'4']].slice(ct?1:0),'n');
+ $('#outs').hidden=$('#outlabel').hidden=ct;
+ choices('#rnds',[[false,'Classique'],[true,'Aléatoire']],'rnd');
+ $('#rnds').hidden=$('#numlabel').hidden=!ct;
+ choices('#outs',[[true,'Double'],[false,'Libre']],'dbl');
+ const box=$('#names'),old=[...box.children].map(i=>i.value);box.textContent='';
+ for(let i=0;i<cfg.n;i++){const f=el('input','');f.placeholder='Joueur '+(i+1);f.maxLength=14;f.value=old[i]||'';f.setAttribute('aria-label',f.placeholder);box.append(f)}
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(g))}catch(e){}}
+function show(play){const ct=!!(play&&g.ct);$('#pad').classList.toggle('ct',ct);[...$('#pad').children].slice(0,20).forEach((k,i)=>k.hidden=ct&&!(g.nums||NUMS).includes(i+1));$('#setup').hidden=play;$('#game').hidden=!play;$('#resume').hidden=!g||g.over}
+$('#start').onclick=()=>{
+ const ct=cfg.start==='ct',first=ct?0:cfg.start;
+ let nums=NUMS;
+ if(ct&&cfg.rnd){const bag=Array.from({length:20},(_,i)=>i+1);nums=Array.from({length:6},()=>bag.splice(Math.floor(Math.random()*bag.length),1)[0]).sort((a,b)=>b-a).concat(25)}
+ g={nums,rnd:ct&&cfg.rnd,touched:[],ct,dbl:cfg.dbl,cur:0,turn:[],begin:first,over:false,msg:'Bonne partie !',players:[...$('#names').children].map((f,i)=>({name:f.value.trim()||'Joueur '+(i+1),score:first,pts:0,darts:0,marks:{},total:0}))};
+ hist=[];mult=1;save();show(true);draw()};
+$('#resume').onclick=()=>{show(true);draw()};
+$('#quit').onclick=()=>{show(false)};
+$('#undo').onclick=()=>{if(hist.length){g=JSON.parse(hist.pop());save();draw()}};
+function hit(v,label,isDbl){
+ if(g.over)return;
+ hist.push(JSON.stringify(g));
+ if(g.ct)return cricket(label);
+ const p=g.players[g.cur],left=p.score-v;
+ g.turn.push(label);p.darts++;
+ const bust=left<0||(g.dbl&&(left===1||(left===0&&!isDbl)));
+ if(bust){p.pts-=g.begin-p.score;p.score=g.begin;next(p.name+' dépasse : la volée est annulée.')}
+ else{p.score=left;p.pts+=v;
+  if(!left){g.over=true;g.msg='🎯 '+p.name+' remporte la partie !';celebrate(p.name)}
+  else if(g.turn.length===3)next(p.name+' marque '+(g.begin-left)+' ('+g.turn.join(', ')+').');
+  else g.msg=''}
+ mult=1;save();draw()}
+function cricket(label){
+ const p=g.players[g.cur],n=label==='Bull'?25:label==='Raté'?0:+label.replace(/\D/g,''),m=label==='Bull'||label[0]==='D'?2:label[0]==='T'?3:1;
+ g.turn.push(label);p.darts++;
+ const nums=g.nums||NUMS;
+ if(g.rnd&&n!==25&&nums.includes(n))g.touched.push(n);
+ if(nums.includes(n))for(let i=0;i<m;i++){
+  if((p.marks[n]||0)<3){p.marks[n]=(p.marks[n]||0)+1;p.total++}
+  else{const open=g.players.filter(o=>(o.marks[n]||0)<3);if(open.length){open.forEach(o=>o.score+=n);p.total++}}}
+ const win=g.players.find(a=>nums.every(x=>a.marks[x]===3)&&g.players.every(o=>a.score<=o.score));
+ if(win){g.over=true;g.msg='🎯 '+win.name+' remporte la partie !';celebrate(win.name)}
+ else if(g.turn.length===3){const txt=p.name+' a joué '+g.turn.join(', ')+'.';next([txt,...reshuffle()].join(' '))}
+ else g.msg='';
+ mult=1;save();draw()}
+let fx=0;
+function stopWin(){cancelAnimationFrame(fx);$('#win').hidden=true}
+function celebrate(name){
+ stopWin();$('#win strong').textContent=name;$('#win').hidden=false;$('#winok').focus();
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const c=$('#win canvas'),x=c.getContext('2d'),W=c.width=c.clientWidth,H=c.height=c.clientHeight;let bits=[],t=0;
+ (function frame(){
+  if(t++%28===0){const cx=W*(.15+Math.random()*.7),cy=H*(.1+Math.random()*.5),col='hsl('+Math.random()*360+' 95% 62%)';
+   for(let i=0;i<60;i++){const a=Math.random()*6.283,s=1+Math.random()*4;bits.push({x:cx,y:cy,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,col})}}
+  x.clearRect(0,0,W,H);
+  bits=bits.filter(b=>b.life>0);
+  for(const b of bits){b.x+=b.vx;b.y+=b.vy;b.vy+=.04;b.vx*=.98;b.life-=.014;x.globalAlpha=Math.max(b.life,0);x.fillStyle=b.col;x.beginPath();x.arc(b.x,b.y,2.5,0,6.283);x.fill()}
+  fx=requestAnimationFrame(frame)})()}
+$('#winok').onclick=stopWin;
+$('#winundo').onclick=()=>{stopWin();$('#undo').click()};
+function reshuffle(){
+ const out=[];
+ for(const old of new Set(g.touched||[])){
+  if(g.players.some(o=>o.marks[old]===3))continue;
+  const free=Array.from({length:20},(_,i)=>i+1).filter(x=>!g.nums.includes(x)),neu=free[Math.floor(Math.random()*free.length)];
+  g.nums[g.nums.indexOf(old)]=neu;
+  g.players.forEach(o=>{if(o.marks[old]){o.marks[neu]=o.marks[old];delete o.marks[old]}});
+  out.push('Le '+old+' devient le '+neu+'.')}
+ g.touched=[];return out}
+function next(m){g.msg=m;g.turn=[];g.cur=(g.cur+1)%g.players.length;g.begin=g.players[g.cur].score}
+const all=[[0,'0',false],[25,'25',false],[50,'Bull',true]];
+for(let n=20;n;n--)for(let m=1;m<4;m++)all.push([n*m,['','','D','T'][m]+n,m===2]);
+all.sort((a,b)=>b[0]-a[0]);
+function finish(s,d){
+ if(s>d*60)return null;
+ const last=all.find(a=>a[0]===s&&(!g.dbl||a[2]));
+ if(last)return[last[1]];
+ if(d>1)for(let n=2;n<=d;n++)for(const a of all){if(!a[0]||a[0]>=s)continue;const r=finish(s-a[0],n-1);if(r)return[a[1],...r]}
+ return null}
+function draw(){
+ const b=$('#board');b.textContent='';
+ g.players.forEach((p,i)=>{const row=el('div','','p'+(i===g.cur?' act':'')),info=el('div','');
+  info.append(el('b',p.name),el('small',(g.ct?'Marques par volée ':'Moyenne ')+(p.darts?((g.ct?p.total:p.pts)/p.darts*3).toFixed(1).replace('.',','):'0')));
+  row.append(info,el('span',p.score,'num'));
+  if(g.ct){const t=el('div','','marks');(g.nums||NUMS).forEach(x=>{const c=el('div',x===25?'Bull':x);c.append(el('b',['·','/','✕','Ⓧ'][p.marks[x]||0]));t.append(c)});row.append(t)}
+  b.append(row)});
+ [...$('#pad').children].slice(0,20).forEach((k,i)=>k.hidden=g.ct&&!(g.nums||NUMS).includes(i+1));
+ const d=$('#darts');d.textContent='';for(let i=0;i<3;i++)d.append(el('div',g.turn[i]||''));
+ const f=!g.over&&!g.ct&&finish(g.players[g.cur].score,3-g.turn.length);
+ $('#msg').textContent=[g.msg,f?'Finition : '+f.join(', '):''].filter(Boolean).join(' ');
+ $('#pad').classList.toggle('ring',mult>1);
+ document.querySelectorAll('.mult').forEach(x=>x.classList.toggle('sel',+x.dataset.m===mult))}
+document.querySelectorAll('.mult').forEach(x=>x.onclick=()=>{mult=mult===+x.dataset.m?1:+x.dataset.m;draw()});
+for(let n=1;n<=20;n++){const k=el('button',n);k.onclick=()=>hit(n*mult,['','','D','T'][mult]+n,mult===2);$('#pad').append(k)}
+[['Raté',0,false],['25',25,false],['Bull',50,true]].forEach(([t,v,d])=>{const k=el('button',t);k.onclick=()=>hit(v,t,d);$('#pad').append(k)});
+try{g=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+(function(){
+ const pt=(r,a)=>(r*Math.sin(a)).toFixed(2)+' '+(-r*Math.cos(a)).toFixed(2);
+ const circle=(r,fill,extra='')=>'<circle r="'+r+'" fill="'+fill+'" '+extra+'/>';
+ let h=circle(225,'#111','stroke="#3a3a3a" stroke-width="5"')+circle(172,'none','stroke="#c8ccc8" stroke-width="2"');
+ [20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5].forEach((n,i)=>{
+  const a=(i-.5)*Math.PI/10,b=a+Math.PI/10,single=i%2?'#ecdcb2':'#1b1a19',ring=i%2?'#0f7a43':'#c9252d';
+  [[17,97,single],[97,111,ring],[111,156,single],[156,170,ring]].forEach(([r,R,f])=>{h+='<path fill="'+f+'" stroke="#b9bcb8" stroke-width="1" d="M'+pt(R,a)+'A'+R+' '+R+' 0 0 1 '+pt(R,b)+'L'+pt(r,b)+'A'+r+' '+r+' 0 0 0 '+pt(r,a)+'Z"/>'});
+  const [x,y]=pt(196,i*Math.PI/10).split(' ');
+  h+='<text x="'+x+'" y="'+y+'" fill="#f4f4f0" font-family="Barlow Condensed,sans-serif" font-size="30" font-weight="600" text-anchor="middle" dominant-baseline="central">'+n+'</text>'});
+ h+=circle(17,'#0f7a43','stroke="#b9bcb8" stroke-width="1.5"')+circle(8,'#c9252d','stroke="#b9bcb8" stroke-width="1.5"');
+ $('#target').innerHTML=h})();
+setup();show(false);
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
+</body>
+</html>
